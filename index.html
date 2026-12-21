@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>YouTube 앱으로 열기</title>
+<meta property="og:title" content="YouTube 앱으로 열기">
+<meta property="og:description" content="누르면 YouTube 앱에서 영상이 열립니다.">
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+         font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+         background: Canvas; color: CanvasText; }
+  main { max-width: 360px; padding: 24px; text-align: center; }
+  p { line-height: 1.6; margin: 0 0 16px; }
+  a.btn { display: block; padding: 14px; border-radius: 12px; background: #ff0033; color: #fff;
+          font-weight: 600; text-decoration: none; margin-bottom: 10px; }
+  a.sub { display: block; padding: 12px; color: inherit; opacity: .7; font-size: 14px; }
+  .err { color: #d33; }
+</style>
+</head>
+<body>
+<main>
+  <p id="msg">YouTube 앱으로 이동하는 중입니다.</p>
+  <a id="app" class="btn" href="#" hidden>YouTube 앱으로 열기</a>
+  <a id="web" class="sub" href="#" hidden>웹에서 보기</a>
+</main>
+<script>
+// yt-open 1.0.0
+(function () {
+  var q = new URLSearchParams(location.search);
+  var id = (q.get('v') || '').trim();
+  var tRaw = (q.get('t') || '').trim();
+  var msg = document.getElementById('msg');
+
+  if (!/^[A-Za-z0-9_-]{11}$/.test(id)) {
+    msg.textContent = '영상 주소가 올바르지 않습니다. 링크 끝의 v= 값을 확인해 주십시오.';
+    msg.className = 'err';
+    return;
+  }
+
+  // t: 8582, 8582s, 2h23m2s 같은 형식을 초 단위로 바꿉니다.
+  function toSeconds(s) {
+    if (/^\d+s?$/.test(s)) return parseInt(s, 10);
+    var m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(s);
+    if (s && m) return (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0);
+    return 0;
+  }
+  var sec = toSeconds(tRaw);
+  var tq = sec > 0 ? '&t=' + sec + 's' : '';
+
+  var web = 'https://www.youtube.com/watch?v=' + id + tq;
+  var short = 'https://youtu.be/' + id + (sec > 0 ? '?t=' + sec : '');
+  var ua = navigator.userAgent;
+  var isAndroid = /Android/i.test(ua);
+  var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  var app;
+  if (isAndroid) {
+    app = 'intent://www.youtube.com/watch?v=' + id + tq +
+          '#Intent;scheme=https;package=com.google.android.youtube;' +
+          'S.browser_fallback_url=' + encodeURIComponent(short) + ';end';
+  } else if (isIOS) {
+    app = 'youtube://www.youtube.com/watch?v=' + id + tq;
+  }
+
+  var appBtn = document.getElementById('app');
+  var webBtn = document.getElementById('web');
+  webBtn.href = web;
+
+  if (!app) { location.replace(web); return; }
+
+  appBtn.href = app;
+  location.replace(app);
+
+  // 자동 이동이 막혔을 때를 위해 잠시 뒤 버튼을 보여 줍니다.
+  setTimeout(function () {
+    msg.textContent = '앱이 열리지 않으면 아래 버튼을 눌러 주십시오.';
+    appBtn.hidden = false;
+    webBtn.hidden = false;
+  }, 800);
+})();
+</script>
+</body>
+</html>
